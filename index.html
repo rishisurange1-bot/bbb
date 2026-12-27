@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FuelPrint – AI-Based Fuel Cost and Carbon Footprint Estimation</title>
+<style>
+:root{--bg:#f3f1ea;--panel:#fff;--ink:#17231d;--mute:#5d6b63;--line:#d5d9cf;--accent:#1f6b4a;--accent2:#c2410c;--soft:#e3ece4}
+@media(prefers-color-scheme:dark){:root{--bg:#121a16;--panel:#1a2420;--ink:#e8efe9;--mute:#9baba1;--line:#2d3a34;--accent:#5fc08f;--accent2:#f08a55;--soft:#22302a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);padding:14px 0;font-family:system-ui,sans-serif;font-size:14px;color:var(--mute)}
+h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;margin:28px 0 12px;letter-spacing:-.02em}
+h2{font-size:1.5rem;margin:0 0 6px}
+p{margin:0 0 12px}
+.lead{max-width:62ch;color:var(--mute);font-size:1.1rem}
+section{padding:34px 0;border-top:1px solid var(--line)}
+.sans{font-family:system-ui,sans-serif}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+tr:nth-child(even) td{background:var(--soft)}
+th{background:var(--ink);color:var(--bg)}
+.grid{display:grid;gap:18px;grid-template-columns:1fr 1fr}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);padding:20px}
+label{display:block;font:600 13px system-ui,sans-serif;margin:12px 0 4px}
+input,select{width:100%;padding:9px;font:15px system-ui,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button{font:600 15px system-ui,sans-serif;background:var(--accent);color:#fff;border:0;padding:11px 18px;cursor:pointer;margin-top:14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.stat{border-left:4px solid var(--accent);padding:4px 12px;background:var(--soft)}
+.stat b{display:block;font:700 1.6rem system-ui,sans-serif}
+.stat span{font:13px system-ui,sans-serif;color:var(--mute)}
+.stat.hot{border-color:var(--accent2)}
+canvas{width:100%;height:320px;display:block}
+code{background:var(--soft);padding:2px 6px;font-size:14px}
+.note{font:13px system-ui,sans-serif;color:var(--mute)}
+footer{padding:28px 0;font:13px system-ui,sans-serif;color:var(--mute);border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header><div class="wrap">Programming for Engineers | First-Year Mini Projects | P-5</div></header>
+<main class="wrap">
+<h1>AI-Based Fuel Cost and Carbon Footprint Estimation System</h1>
+<p class="lead">Predict a car's mileage from its specifications, then turn that mileage into a monthly fuel bill and CO₂ estimate.</p>
+
+<section>
+<h2>Project at a glance</h2>
+<table>
+<tr><th>Parameter</th><th>Description</th></tr>
+<tr><td>Kaggle dataset</td><td>Auto MPG Dataset</td></tr>
+<tr><td>Input features</td><td>Horsepower, weight, cylinders, displacement, acceleration</td></tr>
+<tr><td>Primary algorithm</td><td>Multiple Linear Regression</td></tr>
+<tr><td>Comparative algorithm</td><td>Random Forest Regressor</td></tr>
+<tr><td>Innovative contribution</td><td>Fuel cost and carbon footprint analysis</td></tr>
+<tr><td>Expected output</td><td>Predicted mileage, monthly expenses and estimated CO₂ emissions</td></tr>
+<tr><td>Difficulty</td><td>Beginner</td></tr>
+</table>
+</section>
+
+<section>
+<h2>1. Train the models</h2>
+<p class="note">Both models are trained in your browser. A small built-in sample is loaded by default. For full results, upload the Kaggle <code>auto-mpg.csv</code> (columns: mpg, cylinders, displacement, horsepower, weight, acceleration).</p>
+<div class="panel">
+<label for="file">Upload auto-mpg.csv (optional)</label>
+<input type="file" id="file" accept=".csv">
+<button id="train">Train both models</button>
+<p id="dsinfo" class="note" style="margin-top:10px"></p>
+<div class="stats" id="metrics"></div>
+</div>
+<div class="panel" style="margin-top:18px">
+<h2 style="font-size:1.1rem">Actual vs predicted mileage (test set)</h2>
+<canvas id="chart" aria-label="Scatter chart of actual versus predicted mpg"></canvas>
+<p class="note">Points close to the diagonal line are accurate predictions. Green: Linear Regression. Orange: Random Forest.</p>
+</div>
+</section>
+
+<section>
+<h2>2. Estimate fuel cost and emissions</h2>
+<div class="grid">
+<div class="panel">
+<div class="row2">
+<div><label for="hp">Horsepower</label><input id="hp" type="number" value="105"></div>
+<div><label for="wt">Weight (lb)</label><input id="wt" type="number" value="2800"></div>
+<div><label for="cyl">Cylinders</label><input id="cyl" type="number" value="4"></div>
+<div><label for="disp">Displacement (cu in)</label><input id="disp" type="number" value="140"></div>
+</div>
+<label for="acc">Acceleration (0–60 mph, seconds)</label><input id="acc" type="number" value="15">
+<div class="row2">
+<div><label for="km">Distance per month (km)</label><input id="km" type="number" value="1000"></div>
+<div><label for="fuel">Fuel type</label>
+<select id="fuel"><option value="2.31">Petrol (2.31 kg CO₂/L)</option><option value="2.68">Diesel (2.68 kg CO₂/L)</option><option value="1.51">LPG (1.51 kg CO₂/L)</option></select></div>
+</div>
+<label for="price">Fuel price (₹ per litre)</label><input id="price" type="number" value="100">
+<button id="calc">Estimate</button>
+</div>
+<div class="panel" id="out"><p class="note">Train the models, enter vehicle details and press Estimate.</p></div>
+</div>
+</section>
+
+<section>
+<h2>3. Formulas used</h2>
+<div class="panel">
+<p><code>mileage (km/L) = mpg × 0.425144</code> (US mpg converted to km per litre)</p>
+<p><code>fuel consumption (L) = distance ÷ mileage</code></p>
+<p><code>fuel cost = consumption × fuel price</code></p>
+<p><code>CO₂ (kg) = consumption × emission factor</code></p>
+<p class="note">Emission factors: petrol 2.31, diesel 2.68, LPG 1.51 kg CO₂ per litre. A mature tree absorbs roughly 21 kg of CO₂ a year, used here for the tree comparison.</p>
+</div>
+</section>
+</main>
+<footer><div class="wrap">Built with HTML, CSS and JavaScript. No server needed.</div></footer>
+
+<script>
+const SAMPLE=`mpg,cylinders,displacement,horsepower,weight,acceleration
+18,8,307,130,3504,12
+15,8,350,165,3693,11.5
+18,8,318,150,3436,11
+16,8,304,150,3433,12
+17,8,302,140,3449,10.5
+15,8,429,198,4341,10
+14,8,454,220,4354,9
+14,8,440,215,4312,8.5
+14,8,455,225,4425,10
+15,8,390,190,3850,8.5
+24,4,113,95,2372,15
+22,6,198,95,2833,15.5
+18,6,199,97,2774,15.5
+21,6,200,85,2587,16
+27,4,97,88,2130,14.5
+26,4,97,46,1835,20.5
+25,4,110,87,2672,17.5
+24,4,107,90,2430,14.5
+25,4,104,95,2375,17.5
+26,4,121,113,2234,12.5
+21,6,199,90,2648,15
+10,8,360,215,4615,14
+10,8,307,200,4376,15
+11,8,318,210,4382,13.5
+9,8,304,193,4732,18.5
+28,4,140,90,2264,15.5
+25,4,113,95,2228,14
+19,6,232,100,2634,13
+16,6,225,105,3439,15.5
+17,6,250,100,3329,15.5
+19,6,250,88,3302,15.5
+18,6,232,100,3288,15.5
+14,8,350,165,4209,12
+14,8,400,175,4464,11.5
+14,8,351,153,4154,13.5
+14,8,383,175,4166,10.5
+12,8,400,167,4906,12.5
+13,8,400,170,4746,12
+31,4,79,67,1950,19
+34,4,98,65,2045,16.2
+36,4,98,70,2125,17.3
+32,4,91,67,1965,15.7
+30,4,97,75,2155,16.4
+29,4,90,70,1937,14.2
+33,4,105,74,2190,14.2
+23,4,140,83,2639,17
+20,6,225,100,3233,15.4
+22,4,121,98,2945,14.5`;
+const F=['horsepower','weight','cylinders','displacement','acceleration'];
+let rows=[],lin=null,forest=null,res=null;
+
+function parseCSV(t){
+  const L=t.trim().split(/\r?\n/),h=L[0].split(',').map(s=>s.trim().toLowerCase().replace(/"/g,''));
+  const ix=['mpg',...F].map(n=>h.indexOf(n));
+  if(ix.includes(-1))throw new Error('CSV must have columns: mpg, '+F.join(', '));
+  return L.slice(1).map(l=>{const c=l.split(',');return ix.map(i=>parseFloat(c[i]))}).filter(r=>r.every(Number.isFinite));
+}
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+/* Multiple Linear Regression (normal equation on standardized features) */
+function fitLin(X,y){
+  const n=X.length,p=X[0].length;
+  const mu=[...Array(p)].map((_,j)=>X.reduce((s,r)=>s+r[j],0)/n);
+  const sd=mu.map((m,j)=>Math.sqrt(X.reduce((s,r)=>s+(r[j]-m)**2,0)/n)||1);
+  const Z=X.map(r=>[1,...r.map((v,j)=>(v-mu[j])/sd[j])]);
+  const k=p+1,A=[...Array(k)].map(()=>Array(k+1).fill(0));
+  for(let a=0;a<k;a++){for(let b=0;b<k;b++)for(let i=0;i<n;i++)A[a][b]+=Z[i][a]*Z[i][b];A[a][a]+=1e-8;for(let i=0;i<n;i++)A[a][k]+=Z[i][a]*y[i]}
+  for(let c=0;c<k;c++){
+    let m=c;for(let r=c+1;r<k;r++)if(Math.abs(A[r][c])>Math.abs(A[m][c]))m=r;
+    [A[c],A[m]]=[A[m],A[c]];
+    for(let r=0;r<k;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let j=c;j<=k;j++)A[r][j]-=f*A[c][j]}
+  }
+  const w=A.map((r,i)=>r[k]/r[i]);
+  return x=>w[0]+x.reduce((s,v,j)=>s+w[j+1]*(v-mu[j])/sd[j],0);
+}
+
+/* Random Forest Regressor (bagged regression trees) */
+function buildTree(X,y,idx,depth,r){
+  const mean=idx.reduce((s,i)=>s+y[i],0)/idx.length;
+  if(depth===0||idx.length<6)return{v:mean};
+  let best=null;const p=X[0].length;
+  const feats=shuffle([...Array(p).keys()],r).slice(0,3);
+  for(const f of feats){
+    const vals=[...new Set(idx.map(i=>X[i][f]))].sort((a,b)=>a-b);
+    for(let q=1;q<vals.length;q+=Math.max(1,Math.floor(vals.length/12))){
+      const t=(vals[q-1]+vals[q])/2;let ls=0,ln=0,rs=0,rn=0,l2=0,r2=0;
+      for(const i of idx){if(X[i][f]<=t){ls+=y[i];l2+=y[i]**2;ln++}else{rs+=y[i];r2+=y[i]**2;rn++}}
+      if(ln<3||rn<3)continue;
+      const sse=(l2-ls*ls/ln)+(r2-rs*rs/rn);
+      if(!best||sse<best.sse)best={sse,f,t};
+    }
+  }
+  if(!best)return{v:mean};
+  const L=idx.filter(i=>X[i][best.f]<=best.t),R=idx.filter(i=>X[i][best.f]>best.t);
+  return{f:best.f,t:best.t,l:buildTree(X,y,L,depth-1,r),r:buildTree(X,y,R,depth-1,r)};
+}
+const walk=(n,x)=>n.v!==undefined?n.v:walk(x[n.f]<=n.t?n.l:n.r,x);
+function fitForest(X,y,T=40){
+  const r=rng(7),trees=[];
+  for(let t=0;t<T;t++){const idx=X.map(()=>Math.floor(r()*X.length));trees.push(buildTree(X,y,idx,7,r))}
+  return x=>trees.reduce((s,t)=>s+walk(t,x),0)/T;
+}
+function metrics(f,X,y){
+  const p=X.map(f),m=y.reduce((a,b)=>a+b)/y.length;
+  const se=p.reduce((s,v,i)=>s+(v-y[i])**2,0),st=y.reduce((s,v)=>s+(v-m)**2,0);
+  return{r2:1-se/st,rmse:Math.sqrt(se/y.length),mae:p.reduce((s,v,i)=>s+Math.abs(v-y[i]),0)/y.length,p};
+}
+
+function train(){
+  const r=rng(42),d=shuffle(rows,r),cut=Math.floor(d.length*.8);
+  const toXY=a=>[a.map(q=>F.map((_,j)=>q[j+1])),a.map(q=>q[0])];
+  const [Xa,ya]=toXY(d.slice(0,cut)),[Xb,yb]=toXY(d.slice(cut));
+  lin=fitLin(Xa,ya);forest=fitForest(Xa,ya);
+  const a=metrics(lin,Xb,yb),b=metrics(forest,Xb,yb);
+  res={yb,a,b};
+  document.getElementById('dsinfo').textContent=`${d.length} vehicles loaded: ${cut} for training, ${d.length-cut} for testing.`;
+  const card=(t,m,hot)=>`<div class="stat ${hot?'hot':''}"><span>${t}</span><b>${m}</b></div>`;
+  document.getElementById('metrics').innerHTML=
+    card('Linear R²',a.r2.toFixed(3))+card('Linear RMSE',a.rmse.toFixed(2)+' mpg')+
+    card('Forest R²',b.r2.toFixed(3),1)+card('Forest RMSE',b.rmse.toFixed(2)+' mpg',1)+
+    card('Better model',b.rmse<a.rmse?'Random Forest':'Linear Regression');
+  draw();
+}
+function draw(){
+  const c=document.getElementById('chart'),dpr=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
+  c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+  const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n).trim();
+  if(!res)return;
+  const all=[...res.yb,...res.a.p,...res.b.p],lo=Math.floor(Math.min(...all))-2,hi=Math.ceil(Math.max(...all))+2,pad=40;
+  const X=v=>pad+(v-lo)/(hi-lo)*(W-pad-10),Y=v=>H-pad-(v-lo)/(hi-lo)*(H-pad-10);
+  g.strokeStyle=col('--line');g.fillStyle=col('--mute');g.font='12px system-ui';
+  for(let v=Math.ceil(lo/5)*5;v<=hi;v+=5){g.beginPath();g.moveTo(X(v),10);g.lineTo(X(v),H-pad);g.moveTo(pad,Y(v));g.lineTo(W-10,Y(v));g.stroke();g.fillText(v,X(v)-6,H-pad+16);g.fillText(v,8,Y(v)+4)}
+  g.fillText('Actual mpg',W/2-30,H-6);g.save();g.translate(12,H/2+30);g.rotate(-Math.PI/2);g.fillText('Predicted mpg',0,0);g.restore();
+  g.strokeStyle=col('--ink');g.setLineDash([5,4]);g.beginPath();g.moveTo(X(lo),Y(lo));g.lineTo(X(hi),Y(hi));g.stroke();g.setLineDash([]);
+  [[res.a.p,col('--accent')],[res.b.p,col('--accent2')]].forEach(([p,cl])=>{g.fillStyle=cl;p.forEach((v,i)=>{g.beginPath();g.arc(X(res.yb[i]),Y(v),4,0,7);g.fill()})});
+}
+function calc(){
+  const o=document.getElementById('out');
+  if(!lin){o.innerHTML='<p class="note">Train the models first (step 1).</p>';return}
+  const v=id=>parseFloat(document.getElementById(id).value);
+  const x=[v('hp'),v('wt'),v('cyl'),v('disp'),v('acc')];
+  if(x.some(n=>!Number.isFinite(n))||!(v('km')>=0)||!(v('price')>=0)){o.innerHTML='<p class="note">Fill in every field with a number.</p>';return}
+  const pl=Math.max(lin(x),3),pf=Math.max(forest(x),3);
+  const mpg=(pl+pf)/2,kmpl=mpg*0.425144,litres=v('km')/kmpl,cost=litres*v('price'),co2=litres*v('fuel');
+  const card=(t,m,h)=>`<div class="stat ${h?'hot':''}"><span>${t}</span><b>${m}</b></div>`;
+  o.innerHTML=`<h2 style="font-size:1.1rem">Estimate</h2>
+  <div class="stats">${card('Linear Regression',pl.toFixed(1)+' mpg')}${card('Random Forest',pf.toFixed(1)+' mpg')}${card('Average mileage',kmpl.toFixed(1)+' km/L')}</div>
+  <div class="stats">${card('Fuel per month',litres.toFixed(1)+' L')}${card('Monthly cost','₹'+Math.round(cost).toLocaleString('en-IN'),1)}${card('CO₂ per month',co2.toFixed(0)+' kg',1)}</div>
+  <p class="note" style="margin-top:14px">Over a year: about ${(co2*12/1000).toFixed(2)} tonnes of CO₂, which about ${Math.round(co2*12/21)} mature trees absorb in a year.</p>`;
+}
+document.getElementById('train').onclick=()=>{
+  const f=document.getElementById('file').files[0];
+  const go=t=>{try{rows=parseCSV(t);train()}catch(e){document.getElementById('dsinfo').textContent=e.message}};
+  f?f.text().then(go):go(SAMPLE);
+};
+document.getElementById('calc').onclick=calc;
+addEventListener('resize',draw);
+rows=parseCSV(SAMPLE);train();
+</script>
+</body>
+</html>
